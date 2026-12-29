@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { memorials, searchMemorials } from "@/data/memorials";
+import { memorials as demo } from "@/data/memorials";
+import { searchMemorials } from "@/lib/search";
+import { toMemorial, years, graveLabel } from "@/lib/memorial-shape";
+import { isConfigured } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/client";
 
 export default function Header() {
   const router = useRouter();
@@ -13,7 +17,43 @@ export default function Header() {
   const [focused, setFocused] = useState(false);
   const boxRef = useRef(null);
 
-  const results = query.trim() ? searchMemorials(query) : [];
+  const [memorials, setMemorials] = useState(() => (isConfigured ? [] : demo.map(toMemorial)));
+  const [user, setUser] = useState(null);
+  const [mine, setMine] = useState([]);
+
+  const results = query.trim() ? searchMemorials(memorials, query).slice(0, 8) : [];
+
+  useEffect(() => {
+    if (!isConfigured) return;
+    const supabase = createClient();
+    supabase
+      .from("memorials")
+      .select("*")
+      .eq("published", true)
+      .limit(500)
+      .then(({ data }) => data && setMemorials(data.map(toMemorial)));
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  // the signed-in user's own pages (including drafts) for the menu
+  useEffect(() => {
+    if (!user || !menuOpen) return;
+    createClient()
+      .from("memorials")
+      .select("slug,name,published")
+      .eq("owner_id", user.id)
+      .order("updated_at", { ascending: false })
+      .then(({ data }) => setMine(data || []));
+  }, [user, menuOpen]);
+
+  async function signOut() {
+    await createClient().auth.signOut();
+    setMenuOpen(false);
+    setMine([]);
+    router.push("/");
+    router.refresh();
+  }
 
   // close the dropdown when tapping elsewhere
   useEffect(() => {
@@ -110,11 +150,11 @@ export default function Header() {
                           {m.name}
                         </span>
                         <span className="block text-xs text-sand-500">
-                          {m.cemetery} · Section {m.section} Plot {m.plot}
+                          {[m.cemetery, graveLabel(m)].filter(Boolean).join(" · ")}
                         </span>
                       </span>
                       <span className="text-sm text-sand-500">
-                        {m.born}–{m.died}
+                        {years(m)}
                       </span>
                     </Link>
                   </li>
@@ -149,10 +189,8 @@ export default function Header() {
             {[
               { href: "/", label: "Home" },
               { href: "/scan", label: "Scan a grave" },
-              ...memorials.slice(0, 1).map((m) => ({
-                href: `/memorial/${m.id}`,
-                label: "Example memorial",
-              })),
+              { href: "/memorial/new", label: "Create a memorial" },
+              ...(user ? [] : [{ href: "/login", label: "Sign in" }]),
             ].map((item) => (
               <Link
                 key={item.href}
@@ -163,10 +201,36 @@ export default function Header() {
                 {item.label}
               </Link>
             ))}
-            <p className="px-4 pb-2 pt-3 text-xs text-sand-500">
-              Faith &amp; grief support, family trees and more are on the
-              roadmap.
-            </p>
+            {user && (
+              <div className="mt-1 border-t border-sand-300 pt-2">
+                {mine.length > 0 && (
+                  <>
+                    <p className="px-4 py-1 text-xs text-sand-500">My memorials</p>
+                    <ul className="max-h-48 overflow-y-auto">
+                      {mine.map((m) => (
+                        <li key={m.slug}>
+                          <Link
+                            href={`/memorial/${m.slug}`}
+                            onClick={() => setMenuOpen(false)}
+                            className="block rounded-2xl px-4 py-2 transition hover:bg-sand-200"
+                          >
+                            {m.name}
+                            {!m.published && <span className="text-xs text-sand-500"> (draft)</span>}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={signOut}
+                  className="block w-full rounded-2xl px-4 py-3 text-left font-serif text-lg transition hover:bg-sand-200"
+                >
+                  Sign out
+                </button>
+              </div>
+            )}
           </motion.nav>
         )}
       </AnimatePresence>

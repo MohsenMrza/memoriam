@@ -1,8 +1,12 @@
 import Link from "next/link";
 import Header from "@/components/Header";
-import { memorials } from "@/data/memorials";
+import { listMemorials } from "@/lib/memorials";
+import { years, graveLabel } from "@/lib/memorial-shape";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const memorials = await listMemorials();
   return (
     <>
       <Header />
@@ -26,10 +30,10 @@ export default function Home() {
               Scan a grave
             </Link>
             <Link
-              href={`/memorial/${memorials[0].id}`}
+              href="/memorial/new"
               className="rounded-full border border-sand-300/60 px-6 py-3 font-medium text-sand-100 transition hover:bg-forest-800"
             >
-              View an example
+              Create a memorial
             </Link>
           </div>
         </section>
@@ -43,24 +47,24 @@ export default function Home() {
                   href={`/memorial/${m.id}`}
                   className="card flex h-full flex-col items-center p-6 text-center transition hover:-translate-y-1"
                 >
-                  <span className="grid h-20 w-20 place-items-center rounded-full bg-sand-200 font-serif text-3xl text-forest-900">
-                    {m.name
-                      .split(" ")
-                      .map((p) => p[0])
-                      .slice(0, 2)
-                      .join("")}
-                  </span>
-                  <span className="mt-4 font-serif text-xl">{m.name}</span>
-                  <span className="mt-1 text-sand-200">
-                    {m.born} – {m.died}
-                  </span>
-                  <span className="mt-2 text-xs text-sand-300">
-                    Section {m.section} · Plot {m.plot}
-                  </span>
+                  {m.photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={m.photo} alt="" className="h-20 w-20 rounded-full object-cover" />
+                  ) : (
+                    <span className="grid h-20 w-20 place-items-center rounded-full bg-sand-200 font-serif text-3xl text-forest-900">
+                      {m.name.split(" ").map((p) => p[0]).slice(0, 2).join("")}
+                    </span>
+                  )}
+                  <span className="mt-4 break-words font-serif text-xl">{m.name}</span>
+                  <span className="mt-1 text-sand-200">{years(m)}</span>
+                  <span className="mt-2 text-xs text-sand-300">{graveLabel(m)}</span>
                 </Link>
               </li>
             ))}
           </ul>
+          {memorials.length === 0 && (
+            <p className="mt-5 text-sand-200">No memorials yet. Create the first one.</p>
+          )}
           <p className="mt-6 text-xs text-sand-300">
             Memoriam prototype.
           </p>

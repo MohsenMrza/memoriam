@@ -1,3 +1,5 @@
+import { years } from "@/lib/memorial-shape";
+
 export default function ProfileCard({ memorial }) {
   const initials = memorial.name
     .split(" ")
@@ -26,13 +28,13 @@ export default function ProfileCard({ memorial }) {
         )}
       </div>
 
-      <div className="card px-5 py-4 md:px-8 md:py-7">
+      <div className="card min-w-0 break-words px-5 py-4 md:px-8 md:py-7">
         <h1 className="font-serif text-2xl leading-tight md:text-5xl">
           {memorial.name}
         </h1>
         {/* The years are the emotional centre of the page, so they get room */}
         <p className="mt-2 font-serif text-lg tracking-[0.2em] text-sand-200 md:mt-3 md:text-3xl">
-          {memorial.born} – {memorial.died}
+          {years(memorial)}
         </p>
       </div>
     </section>

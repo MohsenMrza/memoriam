@@ -21,7 +21,7 @@ export default function BioAccordion({ sections }) {
         {sections.map((s, i) => {
           const isOpen = open.has(i);
           return (
-            <li key={s.title} className="overflow-hidden rounded-2xl bg-forest-900/70">
+            <li key={s.id || i} className="overflow-hidden rounded-2xl bg-forest-900/70">
               <button
                 type="button"
                 onClick={() => toggle(i)}
@@ -47,7 +47,7 @@ export default function BioAccordion({ sections }) {
                     exit={{ height: 0, opacity: 0 }}
                     transition={{ duration: 0.3, ease: "easeInOut" }}
                   >
-                    <p className="px-5 pb-5 text-base leading-relaxed text-sand-100/95 md:text-lg">
+                    <p className="whitespace-pre-wrap break-words px-5 pb-5 text-base leading-relaxed text-sand-100/95 md:text-lg">
                       {s.body}
                     </p>
                   </motion.div>
