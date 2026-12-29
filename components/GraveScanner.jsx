@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { matchFromText } from "@/data/memorials";
+import { matchFromText } from "@/lib/search";
+import { years } from "@/lib/memorial-shape";
 
 // Headstones are hard for OCR: weathered stone, glare, speckled borders,
 // grass. Letters, however, are *big, solid and locally lighter/darker than
@@ -170,7 +171,7 @@ async function prepareImages(file) {
   ];
 }
 
-export default function GraveScanner() {
+export default function GraveScanner({ memorials }) {
   const router = useRouter();
   const workerRef = useRef(null);
   const progressRef = useRef(() => {});
@@ -233,7 +234,7 @@ export default function GraveScanner() {
         setProgress(i / attempts.length);
         const { data } = await worker.recognize(attempts[i]());
         allText += "\n" + data.text;
-        matches = matchFromText(allText);
+        matches = matchFromText(memorials, allText);
         if (matches.length && matches[0].confidence >= 0.75) break;
       }
 
@@ -381,7 +382,7 @@ export default function GraveScanner() {
                 {match.memorial.name}
               </p>
               <p className="text-sand-500">
-                {match.memorial.born} – {match.memorial.died}
+                {years(match.memorial)}
               </p>
               <p className="mt-3 text-sm">Opening memorial…</p>
               <Link

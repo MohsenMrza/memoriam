@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
-import { getMemorial } from "@/data/memorials";
+import { getMemorial } from "@/lib/memorials";
+import { graveLabel } from "@/lib/memorial-shape";
 
 // Builds the only knowledge the assistant is allowed to use.
 function buildContext(m) {
   const lines = [
     `Name: ${m.name}`,
-    `Born: ${m.born}`,
-    `Died: ${m.died}`,
-    `Buried at: ${m.cemetery}, Section ${m.section}, Plot ${m.plot}`,
+    `Born: ${m.born || "unknown"}`,
+    `Died: ${m.died || "unknown"}`,
+    `Buried at: ${[m.cemetery, graveLabel(m)].filter(Boolean).join(", ") || "unknown"}`,
     ...m.sections.map((s) => `${s.title}: ${s.body}`),
   ];
   return lines.join("\n");
@@ -23,7 +24,8 @@ function localAnswer(m, question) {
   const first = m.name.split(" ")[0];
 
   if (/(buried|grave|plot|cemetery|where.*(rest|lie))/.test(q)) {
-    return `${first} is buried at ${m.cemetery}, Section ${m.section}, Plot ${m.plot}.`;
+    const where = [m.cemetery, graveLabel(m)].filter(Boolean).join(", ");
+    return where ? `${first} is buried at ${where}.` : NO_INFO(m);
   }
   const keywordMap = {
     Career: /(work|job|career|profession|employ|do for a living)/,
@@ -36,7 +38,7 @@ function localAnswer(m, question) {
   };
   for (const [title, re] of Object.entries(keywordMap)) {
     if (re.test(q)) {
-      const section = m.sections.find((s) => s.title === title);
+      const section = m.sections.find((s) => s.title.toLowerCase() === title.toLowerCase());
       if (section) return section.body;
     }
   }
@@ -44,7 +46,7 @@ function localAnswer(m, question) {
     const bio = m.sections.find((s) => s.title === "Biography");
     return `${m.name} (${m.born}–${m.died}). ${bio ? bio.body : ""}`.trim();
   }
-  if (/(born|birth|when did.*die|died|age|how old)/.test(q)) {
+  if (m.born && m.died && /(born|birth|when did.*die|died|\bage\b|how old)/.test(q)) {
     return `${m.name} was born in ${m.born} and passed away in ${m.died}.`;
   }
 
@@ -66,7 +68,7 @@ export async function POST(req) {
   }
 
   const { memorialId, question } = body || {};
-  const memorial = getMemorial(memorialId);
+  const memorial = await getMemorial(memorialId);
   if (!memorial || typeof question !== "string" || !question.trim()) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }

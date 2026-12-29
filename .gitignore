@@ -2,3 +2,7 @@ node_modules
 .next
 .env.local
 public/tesseract
+supabase/import-demo.sql
+.env*.local
+supabase/.temp
+supabase/.branches

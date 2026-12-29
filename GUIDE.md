@@ -18,25 +18,36 @@ npm run build
 npm start -- -H 0.0.0.0
 ```
 
-## 2. Add / remove people
+## 2. Connect the database (one time)
 
-Everything lives in **`data/memorials.js`**.
+Without this step the site shows the read-only demo pages.
 
-- **Remove**: delete that person's `{ ... },` block.
-- **Add**: copy the TEMPLATE block at the bottom of the file into the list.
-- Spell `name` **exactly as on the headstone**. The photo scanner matches against it.
-- `id` must be unique, lowercase, no spaces. It becomes the page address.
-- Portrait: save the image in `public/photos/` and set `photo: "/photos/name.jpg"`.
-  Use `photo: null` to show initials instead.
-- `cemetery`, `section`, `plot` feed the map label and the search.
-- `sections` are the expandable bio sections. Use any titles you like.
-- Save the file. In `npm run dev` the page updates by itself. If you are running
-  the built version (`npm start`), stop it and run `npm run build` again.
+1. Create a free project at https://supabase.com.
+2. In the project, open **SQL Editor**, paste all of
+   `supabase/migrations/20261229000000_memorials.sql` and click **Run**.
+3. Copy `.env.example` to `.env.local` and fill in the Project URL and the
+   anon (public) key from **Settings > API**. Never use the service_role key.
+4. In **Authentication > URL Configuration**, set **Site URL** to your live
+   address and add `https://<your-site>/auth/callback**` and
+   `http://localhost:3000/auth/callback**` to the redirect URLs.
+5. Add the same two variables in Vercel (**Settings > Environment Variables**),
+   then redeploy.
 
-The AI assistant reads whatever you write in a person's sections and answers only
-from that, so more detail gives better answers.
+Supabase's built-in email sender is heavily rate limited. Set up your own SMTP
+provider in Supabase before inviting people.
 
-## 3. Grave scanner tips (for the table print-out)
+## 3. Create and edit pages
+
+Sign in, open the menu and choose **Create a memorial**. Only the creator can
+edit or delete a page. New pages are private drafts until you tick **Make this
+page public**. Photos are stored at hard-to-guess but public links, including
+photos on drafts.
+
+To bring the old demo pages in as your own drafts, sign up first, then run
+`node scripts/make-import-sql.mjs you@example.com` and run the resulting
+`supabase/import-demo.sql` in the SQL Editor.
+
+## 4. Grave scanner tips (for the table print-out)
 
 - Print the photo large (at least half a page), in colour or black and white.
   Both were tested.
@@ -47,7 +58,7 @@ from that, so more detail gives better answers.
   API key, and the OCR engine is served from the site itself.
 - Before the fair: scan your print-out with a couple of different phones.
 
-## 4. Put it online (Vercel)
+## 5. Put it online (Vercel)
 
 Option A: no GitHub, from this folder:
 
@@ -74,18 +85,18 @@ Option B: GitHub + Vercel (auto-updates when you push):
 3. On vercel.com choose **Add New > Project**, import the repo, click **Deploy**.
 
 To use the real AI on the deployed site: Vercel project > Settings > Environment
-Variables > add `OPENAI_API_KEY`, then redeploy. Without it the assistant uses the
+Variables > add `GEMINI_API_KEY`, then redeploy. Without it the assistant uses the
 built-in answerer.
 
 `memoriam.vercel.app` is already taken, so pick another project name
 (`memoriam-demo`, `memoriam-yourname`, ...). You can rename it in Vercel's settings.
 
-## 5. Fair day plan
+## 6. Fair day plan
 
 | Setup | When to use |
 | --- | --- |
 | **Vercel link on a QR code** | Main plan. Phones use their own mobile data, so gym Wi-Fi hardly matters. |
-| **Your laptop + phone hotspot** | Backup. Run `start-memoriam.bat`, connect the laptop and recruiters' phones to your hotspot, use the `http://192.168.x.x:3000` address it prints. No internet needed at all. |
+| **Your laptop + phone hotspot** | Backup. Run `start-memoriam.bat`, connect the laptop and recruiters' phones to your hotspot, use the `http://192.168.x.x:3000` address it prints. With the database connected, this also needs internet. |
 | **Screen recording** | Last resort if both fail. |
 
 Notes:
